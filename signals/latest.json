@@ -1,12 +1,17 @@
 {
- "generated_utc": "2026-12-03 02:47",
+ "generated_utc": "2026-12-03 06:27",
  "sessions": {
   "EU": "2026-12-01",
   "UK": "2026-12-01",
   "US": "2026-12-02"
  },
+ "checked_since": {
+  "EU": "2026-12-01",
+  "UK": "2026-12-01",
+  "US": "2026-12-02"
+ },
  "universe_size": 954,
- "prices_downloaded": 950,
+ "prices_downloaded": 949,
  "falls_found": 4,
  "signals": [
   {
