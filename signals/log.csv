@@ -1,0 +1,2 @@
+ticker,name,region,sector,signal_date,fall,pe_now,pe_hist_median,fcf_yield_now,fcf_yield_hist_median,val_ratio,pe_hist_days,roic_avg,roe_avg,net_debt_ebitda,pos_in_52w_range,stage,reason,currency,last_close
+LVS,Las Vegas Sands Corp.,US,Consumer Cyclical,2026-12-02,-0.1159,15.4809,22.9667,0.0725,0.0549,0.6741,911.0,0.1765,0.6071,2.6546,0.0327,signal,signal,USD,36.38
