@@ -1,0 +1,32 @@
+name: Daily rebound scan
+
+on:
+  schedule:
+    # 04:15 UTC Mon-Sat (05:15 in British Summer Time): after US close, before the 06:57 briefing.
+    # Saturday's run covers Friday's session; Monday's rerun is a backup for it.
+    - cron: "15 4 * * 1-6"
+  workflow_dispatch: {}   # lets you click "Run workflow" by hand
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install yfinance pandas numpy openpyxl lxml html5lib beautifulsoup4 requests certifi
+      - name: Scan latest session
+        run: python rebound_backtest.py --live --out-dir signals
+      - name: Save results to the repo
+        run: |
+          git config user.name "rebound-scan-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signals
+          git commit -m "Scan $(date -u +%F)" || echo "Nothing new to save"
+          git push
