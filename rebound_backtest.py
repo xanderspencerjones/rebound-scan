@@ -665,15 +665,24 @@ def live_scan(src, universe, p: Params, out_dir="signals", today=None):
             sessions[r] = pd.Series(lasts).mode().max()
     print("Sessions:", {r: str(d.date()) for r, d in sessions.items()})
 
+    # Sessions already checked by earlier runs (so a late Yahoo update or a
+    # missed run never skips a day). First run: latest session only.
+    state_path = os.path.join(out_dir, "state.json")
+    done = {}
+    if os.path.exists(state_path):
+        with open(state_path) as f:
+            done = {r: pd.Timestamp(d) for r, d in json.load(f).items()}
     candidates = []
     for tkr, region in universe.items():
         if tkr not in px or region not in sessions:
             continue
         sd = sessions[region]
+        prev = done.get(region, sd - pd.Timedelta(days=1))
+        prev = max(prev, sd - pd.Timedelta(days=14))  # never reach back more than 2 weeks
         for d, f in find_drops(px[tkr], p, px[tkr].index[0], sd):
-            if d == sd:
+            if prev < d <= sd:
                 candidates.append({"ticker": tkr, "region": region, "signal_date": d, "fall": f})
-    print(f"Falls of {p.drop:.0%}+ in the latest session: {len(candidates)}")
+    print(f"Falls of {p.drop:.0%}+ in unchecked sessions: {len(candidates)}")
 
     # full history for the fallers only (valuation needs ~6 years)
     long_start = (today - pd.DateOffset(years=p.hist_years + 1)).strftime("%Y-%m-%d")
@@ -702,6 +711,8 @@ def live_scan(src, universe, p: Params, out_dir="signals", today=None):
     result = {
         "generated_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
         "sessions": {r: str(d.date()) for r, d in sessions.items()},
+        "checked_since": {r: str((done[r] + pd.Timedelta(days=1)).date()) if r in done
+                          else str(d.date()) for r, d in sessions.items()},
         "universe_size": len(universe),
         "prices_downloaded": len(px),
         "falls_found": len(candidates),
@@ -713,6 +724,9 @@ def live_scan(src, universe, p: Params, out_dir="signals", today=None):
     }
     with open(os.path.join(out_dir, "latest.json"), "w") as f:
         json.dump(result, f, indent=1)
+    new_state = {r: str(max(d, done.get(r, d)).date()) for r, d in sessions.items()}
+    with open(state_path, "w") as f:
+        json.dump(new_state, f)
     log_path = os.path.join(out_dir, "log.csv")
     if result["signals"]:
         new = pd.DataFrame(result["signals"])
